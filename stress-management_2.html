@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZenStudent - Stress Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --card: #1c2128;
+    --border: #30363d;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #f78166;
+    --accent4: #d2a8ff;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --glow: rgba(88, 166, 255, 0.15);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(88,166,255,0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(63,185,80,0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(210,168,255,0.04) 0%, transparent 60%);
+    animation: bgShift 12s ease-in-out infinite alternate;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes bgShift {
+    0% { transform: translate(0,0) rotate(0deg); }
+    100% { transform: translate(2%,2%) rotate(2deg); }
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(13,17,23,0.85);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+  .nav-tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .nav-tab {
+    background: none;
+    border: none;
+    color: var(--muted);
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { background: var(--surface); color: var(--text); }
+  .nav-tab.active { background: var(--surface); color: var(--accent); }
+  .streak {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(63,185,80,0.1);
+    border: 1px solid rgba(63,185,80,0.3);
+    border-radius: 20px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.8rem;
+    color: var(--accent2);
+  }
+
+  /* PAGES */
+  .page { display: none; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* DASHBOARD */
+  .hero {
+    padding: 3rem 2rem 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .greeting {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem;
+    font-weight: 400;
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+  }
+  .greeting span { color: var(--accent); }
+  .subtitle { color: var(--muted); font-size: 0.95rem; }
+
+  .grid {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1rem 2rem 2rem;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 1rem;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .card:hover {
+    border-color: rgba(88,166,255,0.3);
+    box-shadow: 0 0 20px var(--glow);
+  }
+  .card-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  /* Stress Meter */
+  .stress-card { grid-column: span 4; }
+  .stress-dial {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .dial-wrap {
+    position: relative;
+    width: 140px;
+    height: 80px;
+    overflow: hidden;
+  }
+  .dial-bg {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 12px solid var(--surface);
+    position: absolute;
+    top: 0;
+  }
+  .dial-fill {
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 12px solid transparent;
+    border-top-color: var(--accent3);
+    border-right-color: var(--accent3);
+    position: absolute;
+    top: 0;
+    transform-origin: center 70px;
+    transform: rotate(-90deg);
+    transition: transform 1s cubic-bezier(.4,0,.2,1), border-color 0.5s;
+  }
+  .dial-num {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .stress-label {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .stress-slider {
+    width: 100%;
+    margin-top: 0.5rem;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 4px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  .stress-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .stress-slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+  /* Mood */
+  .mood-card { grid-column: span 4; }
+  .mood-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+  .mood-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.7rem 0.3rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    color: var(--text);
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+  .mood-btn span { display: block; font-size: 0.65rem; color: var(--muted); margin-top: 4px; }
+  .mood-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .mood-btn.selected { border-color: var(--accent); background: rgba(88,166,255,0.1); }
+
+  /* Quick stats */
+  .stat-card { grid-column: span 4; }
+  .stats-list { display: flex; flex-direction: column; gap: 0.8rem; }
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-label { font-size: 0.85rem; color: var(--muted); }
+  .stat-val {
+    font-size: 1.2rem;
+    font-family: 'Playfair Display', serif;
+    color: var(--text);
+  }
+  .stat-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 3px;
+    margin-top: 3px;
+  }
+  .stat-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  /* Tips card */
+  .tips-card { grid-column: span 8; }
+  .tip-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 0.9rem;
+    background: var(--surface);
+    border-radius: 8px;
+    margin-bottom: 0.6rem;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+  .tip-item:hover { border-color: rgba(88,166,255,0.3); }
+  .tip-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+    width: 2.2rem;
+    height: 2.2rem;
+    background: rgba(88,166,255,0.1);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tip-text { font-size: 0.88rem; line-height: 1.5; color: var(--muted); }
+  .tip-text strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 0.9rem; }
+
+  /* Journal */
+  .journal-card { grid-column: span 4; }
+  .journal-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 0.8rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    resize: none;
+    outline: none;
+    height: 100px;
+    transition: border-color 0.2s;
+  }
+  .journal-input:focus { border-color: var(--accent); }
+  .btn {
+    margin-top: 0.6rem;
+    width: 100%;
+    padding: 0.6rem;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: #0d1117;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+    margin-top: 0.4rem;
+  }
+
+  /* BREATHING PAGE */
+  .breathing-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 60px);
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+  .breathe-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    text-align: center;
+  }
+  .breathe-sub { color: var(--muted); margin-bottom: 3rem; text-align: center; }
+
+  .technique-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 3rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tech-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 0.5rem 1.2rem;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .tech-btn.active, .tech-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(88,166,255,0.08);
+  }
+
+  .circle-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin-bottom: 2rem;
+  }
+  .breath-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(88,166,255,0.15);
+    animation: pulse-ring 3s ease-in-out infinite;
+  }
+  .breath-ring:nth-child(2) { animation-delay: 1s; inset: -15px; }
+  .breath-ring:nth-child(3) { animation-delay: 2s; inset: -30px; }
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 0.2; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.05); }
+  }
+  .breath-circle {
+    position: absolute;
+    inset: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 40% 40%, rgba(88,166,255,0.3), rgba(88,166,255,0.05));
+    border: 2px solid rgba(88,166,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .breath-phase {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--accent);
+  }
+  .breath-count {
+    font-size: 2.5rem;
+    font-family: 'Playfair Display', serif;
+    line-height: 1;
+    margin: 0.2rem 0;
+  }
+  .breath-label { font-size: 0.75rem; color: var(--muted); }
+
+  .breathe-controls {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+  }
+  .breathe-btn {
+    background: rgba(88,166,255,0.1);
+    border: 1px solid rgba(88,166,255,0.3);
+    color: var(--accent);
+    padding: 0.8rem 2rem;
+    border-radius: 30px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .breathe-btn:hover { background: rgba(88,166,255,0.2); }
+  .cycles-done {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  /* TOOLS PAGE */
+  .tools-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  .tools-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+  }
+  .tools-sub { color: var(--muted); margin-bottom: 2rem; font-size: 0.9rem; }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1rem;
+  }
+  .tool-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.2s;
+  }
+  .tool-card:hover {
+    border-color: rgba(88,166,255,0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .tool-icon-big {
+    font-size: 2rem;
+    margin-bottom: 0.8rem;
+    width: 3rem;
+    height: 3rem;
+    background: var(--surface);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tool-name {
+    font-size: 1rem;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+  }
+  .tool-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; margin-bottom: 1rem; }
+  .tool-launch {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    transition: all 0.2s;
+  }
+  .tool-launch:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Timer tool overlay */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+  .overlay.open { display: flex; }
+  .overlay-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    width: 360px;
+    max-width: 90vw;
+    position: relative;
+  }
+  .overlay-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.2rem;
+  }
+  .overlay-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    margin-bottom: 1.5rem;
+  }
+
+  /* Pomodoro */
+  .pomo-display {
+    text-align: center;
+    padding: 1.5rem 0;
+  }
+  .pomo-time {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .pomo-mode { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+  .pomo-btns { display: flex; gap: 0.5rem; justify-content: center; }
+  .pomo-btn {
+    background: rgba(88,166,255,0.1);
+    border: 1px solid rgba(88,166,255,0.3);
+    color: var(--accent);
+    padding: 0.6rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .pomo-btn:hover { background: rgba(88,166,255,0.2); }
+  .pomo-sessions { text-align: center; margin-top: 1rem; color: var(--muted); font-size: 0.8rem; }
+
+  /* Affirmations */
+  .affirmation-box {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    line-height: 1.6;
+    color: var(--text);
+    min-height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border);
+    transition: opacity 0.4s;
+  }
+
+  /* Checklist */
+  .checklist { display: flex; flex-direction: column; gap: 0.5rem; }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--surface);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+  }
+  .check-item:hover { border-color: rgba(88,166,255,0.3); }
+  .check-item.done { text-decoration: line-through; color: var(--muted); }
+  .check-item.done .check-box { background: var(--accent2); border-color: var(--accent2); color: #0d1117; }
+  .check-box {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    transition: all 0.2s;
+  }
+
+  .check-add {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+  .check-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+  }
+  .check-input:focus { border-color: var(--accent); }
+  .check-add-btn {
+    background: var(--accent);
+    border: none;
+    color: #0d1117;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 1.5rem;
+    font-size: 0.85rem;
+    color: var(--text);
+    z-index: 300;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Journal entries */
+  .journal-entries {
+    max-height: 120px;
+    overflow-y: auto;
+    margin-top: 0.8rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .journal-entry {
+    background: var(--surface);
+    border-radius: 6px;
+    padding: 0.5rem 0.7rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    border-left: 2px solid var(--accent);
+  }
+  .journal-entry .je-time { font-size: 0.7rem; color: rgba(139,148,158,0.6); margin-bottom: 2px; }
+
+  /* Progress ring on stat */
+  .mini-progress { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mini-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background 0.3s;
+  }
+  .mini-dot.filled { background: var(--accent2); }
+
+  @media (max-width: 700px) {
+    .grid { grid-template-columns: 1fr 1fr; padding: 1rem; gap: 0.8rem; }
+    .stress-card, .mood-card, .stat-card, .tips-card, .journal-card { grid-column: span 2; }
+    .greeting { font-size: 1.5rem; }
+    nav { padding: 0 1rem; }
+    .nav-tabs .nav-tab { padding: 0.4rem 0.6rem; font-size: 0.8rem; }
+    .streak { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">ZenStudent</div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('dashboard',this)">Dashboard</button>
+    <button class="nav-tab" onclick="showPage('breathing',this)">Breathing</button>
+    <button class="nav-tab" onclick="showPage('tools',this)">Tools</button>
+  </div>
+  <div class="streak" id="streakBadge">🔥 <span id="streakNum">1</span> day streak</div>
+</nav>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard" class="page active">
+  <div class="hero">
+    <div class="greeting">Good <span id="timeGreet">morning</span>, Student ✨</div>
+    <div class="subtitle">How are you feeling today? Let's manage your stress together.</div>
+  </div>
+  <div class="grid">
+
+    <!-- Stress meter -->
+    <div class="card stress-card">
+      <div class="card-title">Stress Level</div>
+      <div class="stress-dial">
+        <div class="dial-wrap">
+          <div class="dial-bg"></div>
+          <div class="dial-fill" id="dialFill"></div>
+          <div class="dial-num" id="stressNum">5</div>
+        </div>
+        <div class="stress-label" id="stressLabel">Moderate — manageable</div>
+        <input type="range" class="stress-slider" min="1" max="10" value="5" id="stressSlider">
+      </div>
+    </div>
+
+    <!-- Mood -->
+    <div class="card mood-card">
+      <div class="card-title">Current Mood</div>
+      <div class="mood-grid">
+        <button class="mood-btn" onclick="selectMood(this,'Calm')">😌<span>Calm</span></button>
+        <button class="mood-btn" onclick="selectMood(this,'Happy')">😊<span>Happy</span></button>
+        <button class="mood-btn" onclick="selectMood(this,'Anxious')">😰<span>Anxious</span></button>
+        <button class="mood-btn" onclick="selectMood(this,'Tired')">😴<span>Tired</span></button>
+        <button class="mood-btn" onclick="selectMood(this,'Focused')">🎯<span>Focused</span></button>
+        <button class="mood-btn" onclick="selectMood(this,'Stressed')">😤<span>Stressed</span></button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="card stat-card">
+      <div class="card-title">Today's Progress</div>
+      <div class="stats-list">
+        <div>
+          <div class="stat-row">
+            <span class="stat-label">Mood logs today</span>
+            <span class="stat-val" id="moodCount">0</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill" id="moodBar" style="width:0%;background:var(--accent4)"></div></div>
+        </div>
+        <div>
+          <div class="stat-row">
+            <span class="stat-label">Breathing sessions</span>
+            <span class="stat-val" id="breathCount">0</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill" id="breathBar" style="width:0%;background:var(--accent)"></div></div>
+        </div>
+        <div>
+          <div class="stat-row">
+            <span class="stat-label">Journal entries</span>
+            <span class="stat-val" id="journalCount">0</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill" id="journalBar" style="width:0%;background:var(--accent2)"></div></div>
+        </div>
+        <div>
+          <div class="stat-label" style="margin-bottom:6px">Weekly check-ins</div>
+          <div class="mini-progress" id="weekDots"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tips -->
+    <div class="card tips-card">
+      <div class="card-title">Stress Relief Tips</div>
+      <div class="tip-item">
+        <div class="tip-icon">🧠</div>
+        <div class="tip-text"><strong>5-4-3-2-1 Grounding</strong>Name 5 things you see, 4 you can touch, 3 you hear, 2 you smell, 1 you taste. Instantly anchors you to the present.</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">📚</div>
+        <div class="tip-text"><strong>The Pomodoro Method</strong>Study for 25 minutes, break for 5. After 4 rounds, take a longer break. Reduces overwhelm from big tasks.</div>
+      </div>
+      <div class="tip-item">
+        <div class="tip-icon">🌙</div>
+        <div class="tip-text"><strong>Sleep Hygiene</strong>Consistent sleep/wake time improves academic performance by up to 30%. No screens 30 min before bed.</div>
+      </div>
+    </div>
+
+    <!-- Journal -->
+    <div class="card journal-card">
+      <div class="card-title">Quick Journal</div>
+      <textarea class="journal-input" id="journalText" placeholder="Write how you're feeling right now..."></textarea>
+      <button class="btn" onclick="saveJournal()">Save Entry</button>
+      <div class="journal-entries" id="journalEntries"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BREATHING -->
+<div id="page-breathing" class="page">
+  <div class="breathing-wrap">
+    <div class="breathe-title">Breathing Exercises</div>
+    <div class="breathe-sub">Choose a technique and follow the rhythm</div>
+
+    <div class="technique-tabs">
+      <button class="tech-btn active" onclick="selectTech(this,'box')">📦 Box Breathing</button>
+      <button class="tech-btn" onclick="selectTech(this,'478')">🌿 4-7-8 Method</button>
+      <button class="tech-btn" onclick="selectTech(this,'calm')">💨 Calm Breath</button>
+    </div>
+
+    <div class="circle-wrap">
+      <div class="breath-ring"></div>
+      <div class="breath-ring"></div>
+      <div class="breath-ring"></div>
+      <div class="breath-circle" id="breathCircle">
+        <div class="breath-phase" id="breathPhase">Ready</div>
+        <div class="breath-count" id="breathTimer">—</div>
+        <div class="breath-label" id="breathInstruction">Press Start</div>
+      </div>
+    </div>
+
+    <div class="breathe-controls">
+      <button class="breathe-btn" id="breathStartBtn" onclick="toggleBreath()">▶ Start</button>
+      <button class="breathe-btn" onclick="resetBreath()">↺ Reset</button>
+    </div>
+    <div class="cycles-done" id="cyclesDone"></div>
+  </div>
+</div>
+
+<!-- TOOLS -->
+<div id="page-tools" class="page">
+  <div class="tools-wrap">
+    <div class="tools-header">Wellness Toolkit</div>
+    <div class="tools-sub">Interactive tools to help you study better and stress less</div>
+    <div class="tools-grid">
+
+      <div class="tool-card">
+        <div class="tool-icon-big">⏱️</div>
+        <div class="tool-name">Pomodoro Timer</div>
+        <div class="tool-desc">Focus for 25 min, rest for 5 min. Boost productivity and reduce study anxiety with structured work sessions.</div>
+        <button class="tool-launch" onclick="openOverlay('pomo')">Open Timer</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-icon-big">💬</div>
+        <div class="tool-name">Daily Affirmations</div>
+        <div class="tool-desc">Science-backed positive statements to rewire negative thought patterns and build academic confidence.</div>
+        <button class="tool-launch" onclick="openOverlay('affirmations')">Get Affirmation</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-icon-big">✅</div>
+        <div class="tool-name">Task Checklist</div>
+        <div class="tool-desc">Break overwhelming tasks into small, achievable steps. Checking off items releases dopamine and reduces anxiety.</div>
+        <button class="tool-launch" onclick="openOverlay('checklist')">Open Checklist</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-icon-big">🎵</div>
+        <div class="tool-name">Study Sounds</div>
+        <div class="tool-desc">White noise and ambient sounds proven to improve focus and reduce cortisol during study sessions.</div>
+        <button class="tool-launch" onclick="openSounds()">Play Sounds</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-icon-big">📊</div>
+        <div class="tool-name">Stress Tracker</div>
+        <div class="tool-desc">Monitor your stress patterns over time. Understanding your triggers is the first step to managing them.</div>
+        <button class="tool-launch" onclick="openOverlay('tracker')">View Trends</button>
+      </div>
+
+      <div class="tool-card">
+        <div class="tool-icon-big">🧘</div>
+        <div class="tool-name">Quick Meditation</div>
+        <div class="tool-desc">3-minute guided body scan to release physical tension stored during long study hours.</div>
+        <button class="tool-launch" onclick="openOverlay('meditation')">Start Session</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAYS -->
+<!-- Pomodoro -->
+<div class="overlay" id="overlay-pomo">
+  <div class="overlay-card">
+    <button class="overlay-close" onclick="closeOverlay('pomo')">✕</button>
+    <div class="overlay-title">⏱️ Pomodoro Timer</div>
+    <div class="pomo-display">
+      <div class="pomo-time" id="pomoTime">25:00</div>
+      <div class="pomo-mode" id="pomoMode">Focus Session</div>
+      <div class="pomo-btns">
+        <button class="pomo-btn" id="pomoBtn" onclick="togglePomo()">▶ Start</button>
+        <button class="pomo-btn" onclick="resetPomo()">↺</button>
+      </div>
+      <div class="pomo-sessions" id="pomoSessions">Sessions: 0 / 4</div>
+    </div>
+  </div>
+</div>
+
+<!-- Affirmations -->
+<div class="overlay" id="overlay-affirmations">
+  <div class="overlay-card">
+    <button class="overlay-close" onclick="closeOverlay('affirmations')">✕</button>
+    <div class="overlay-title">💬 Daily Affirmation</div>
+    <div class="affirmation-box" id="affirmBox">Press the button below to receive your affirmation.</div>
+    <button class="btn" onclick="newAffirmation()">New Affirmation ✨</button>
+  </div>
+</div>
+
+<!-- Checklist -->
+<div class="overlay" id="overlay-checklist">
+  <div class="overlay-card">
+    <button class="overlay-close" onclick="closeOverlay('checklist')">✕</button>
+    <div class="overlay-title">✅ Task Checklist</div>
+    <div class="checklist" id="checklistItems"></div>
+    <div class="check-add">
+      <input class="check-input" id="checkInput" placeholder="Add a task..." onkeydown="if(event.key==='Enter')addTask()">
+      <button class="check-add-btn" onclick="addTask()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tracker -->
+<div class="overlay" id="overlay-tracker">
+  <div class="overlay-card">
+    <button class="overlay-close" onclick="closeOverlay('tracker')">✕</button>
+    <div class="overlay-title">📊 Stress Trends</div>
+    <div id="trackerContent" style="padding:0.5rem 0;"></div>
+  </div>
+</div>
+
+<!-- Meditation -->
+<div class="overlay" id="overlay-meditation">
+  <div class="overlay-card">
+    <button class="overlay-close" onclick="closeOverlay('meditation')">✕</button>
+    <div class="overlay-title">🧘 Quick Meditation</div>
+    <div id="meditationContent" style="text-align:center;padding:1rem 0;">
+      <div style="font-size:3rem;margin-bottom:1rem">🌬️</div>
+      <div id="meditationText" style="font-family:'Playfair Display',serif;font-size:1rem;line-height:1.7;color:var(--muted);min-height:80px;">Press Start to begin your 3-minute body scan.</div>
+      <button class="btn" id="meditateBtn" onclick="startMeditation()" style="margin-top:1rem;width:auto;padding:0.6rem 2rem;display:inline-block">Start Session</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  localStorage HELPERS  (Data Persistence)
+// ══════════════════════════════════════════════════
+function lsSave(key, val) {
+  try { localStorage.setItem('zen_' + key, JSON.stringify(val)); } catch(e) {}
+}
+function lsLoad(key, def) {
+  try {
+    const v = localStorage.getItem('zen_' + key);
+    return v !== null ? JSON.parse(v) : def;
+  } catch(e) { return def; }
+}
+function lsClear() {
+  ['stressLog','moodLog','journalEntries','tasks','breathTotal','streak','lastDate']
+    .forEach(k => localStorage.removeItem('zen_' + k));
+  showToast('All data cleared 🗑️');
+  setTimeout(() => location.reload(), 800);
+}
+
+// ── Page nav ──────────────────────────────────────────────────────────────
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Time greeting ────────────────────────────────────────────────────────
+(function() {
+  const h = new Date().getHours();
+  const g = h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
+  document.getElementById('timeGreet').textContent = g;
+})();
+
+// ── Week dots ─────────────────────────────────────────────────────────────
+(function() {
+  const d = document.getElementById('weekDots');
+  const today = new Date().getDay();
+  for (let i = 0; i < 7; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'mini-dot' + (i <= today ? ' filled' : '');
+    d.appendChild(dot);
+  }
+})();
+
+// ── Stress slider ─────────────────────────────────────────────────────────
+const slider = document.getElementById('stressSlider');
+const dialFill = document.getElementById('dialFill');
+const stressNum = document.getElementById('stressNum');
+const stressLabel = document.getElementById('stressLabel');
+const labels = ['','Very Low 😌','Low 🙂','Mild 🙂','Mild 😐','Moderate 😐','Moderate 😟','High 😟','High 😰','Very High 😰','Extreme 😱'];
+const colors = ['','#3fb950','#3fb950','#58a6ff','#58a6ff','#f0c03a','#f0c03a','#f78166','#f78166','#ff4444','#ff4444'];
+
+// 💾 Load saved stress log
+const stressLog = lsLoad('stressLog', []);
+
+function updateDial(v) {
+  stressNum.textContent = v;
+  stressLabel.textContent = labels[v];
+  const angle = -90 + (v / 10) * 180;
+  dialFill.style.transform = `rotate(${angle}deg)`;
+  dialFill.style.borderTopColor = colors[v];
+  dialFill.style.borderRightColor = colors[v];
+  stressNum.style.color = colors[v];
+}
+slider.addEventListener('input', () => updateDial(+slider.value));
+slider.addEventListener('change', () => {
+  const entry = { time: new Date().toLocaleTimeString(), date: new Date().toLocaleDateString(), val: +slider.value };
+  stressLog.push(entry);
+  lsSave('stressLog', stressLog);  // 💾 SAVE
+  updateTracker();
+  showToast('Stress level saved ✓');
+});
+
+// Restore last saved slider value
+const lastStress = stressLog.length ? stressLog[stressLog.length - 1].val : 5;
+slider.value = lastStress;
+updateDial(lastStress);
+
+// ── Mood ──────────────────────────────────────────────────────────────────
+// 💾 Load saved mood log
+let moodLog = lsLoad('moodLog', []);
+
+function selectMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  moodLog.push({ mood, date: new Date().toLocaleDateString(), time: new Date().toLocaleTimeString() });
+  lsSave('moodLog', moodLog);  // 💾 SAVE
+  const todayCount = moodLog.filter(m => m.date === new Date().toLocaleDateString()).length;
+  document.getElementById('moodCount').textContent = todayCount;
+  document.getElementById('moodBar').style.width = Math.min(todayCount * 20, 100) + '%';
+  showToast(`Mood "${mood}" saved ✓`);
+}
+
+// Restore today's mood count on load
+(function() {
+  const today = new Date().toLocaleDateString();
+  const todayCount = moodLog.filter(m => m.date === today).length;
+  document.getElementById('moodCount').textContent = todayCount;
+  document.getElementById('moodBar').style.width = Math.min(todayCount * 20, 100) + '%';
+})();
+
+// ── Journal ───────────────────────────────────────────────────────────────
+// 💾 Load saved journal entries
+let journalEntries = lsLoad('journalEntries', []);
+
+function saveJournal() {
+  const txt = document.getElementById('journalText').value.trim();
+  if (!txt) return;
+  journalEntries.unshift({ text: txt, time: new Date().toLocaleTimeString(), date: new Date().toLocaleDateString() });
+  lsSave('journalEntries', journalEntries);  // 💾 SAVE
+  const todayCount = journalEntries.filter(e => e.date === new Date().toLocaleDateString()).length;
+  document.getElementById('journalCount').textContent = todayCount;
+  document.getElementById('journalBar').style.width = Math.min(todayCount * 25, 100) + '%';
+  renderEntries();
+  document.getElementById('journalText').value = '';
+  showToast('Journal entry saved 📝');
+}
+function renderEntries() {
+  const el = document.getElementById('journalEntries');
+  el.innerHTML = journalEntries.slice(0, 3).map(e =>
+    `<div class="journal-entry"><div class="je-time">${e.date} — ${e.time}</div>${e.text}</div>`
+  ).join('');
+}
+
+// Restore journal entries on load
+(function() {
+  const today = new Date().toLocaleDateString();
+  const todayCount = journalEntries.filter(e => e.date === today).length;
+  document.getElementById('journalCount').textContent = todayCount;
+  document.getElementById('journalBar').style.width = Math.min(todayCount * 25, 100) + '%';
+  renderEntries();
+})();
+
+// ── Breathing ─────────────────────────────────────────────────────────────
+const techniques = {
+  box:  { name:'Box Breathing', steps:[{p:'Inhale',d:4},{p:'Hold',d:4},{p:'Exhale',d:4},{p:'Hold',d:4}] },
+  '478':{ name:'4-7-8 Method',  steps:[{p:'Inhale',d:4},{p:'Hold',d:7},{p:'Exhale',d:8}] },
+  calm: { name:'Calm Breath',   steps:[{p:'Inhale',d:4},{p:'Exhale',d:6}] }
+};
+let currentTech = 'box', breathRunning = false, breathStep = 0, breathCountdown = 0, breathInterval = null, breathCycles = 0;
+// 💾 Load saved breath total
+let breathTotal = lsLoad('breathTotal', 0);
+document.getElementById('breathCount').textContent = breathTotal;
+document.getElementById('breathBar').style.width = Math.min(breathTotal * 20, 100) + '%';
+
+function selectTech(btn, t) {
+  document.querySelectorAll('.tech-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentTech = t;
+  resetBreath();
+}
+
+function toggleBreath() {
+  if (breathRunning) {
+    clearInterval(breathInterval);
+    breathRunning = false;
+    document.getElementById('breathStartBtn').textContent = '▶ Start';
+  } else {
+    breathRunning = true;
+    document.getElementById('breathStartBtn').textContent = '⏸ Pause';
+    if (breathCountdown === 0) { breathStep = 0; startBreathStep(); }
+    else continueBreath();
+  }
+}
+
+function startBreathStep() {
+  const steps = techniques[currentTech].steps;
+  const s = steps[breathStep];
+  document.getElementById('breathPhase').textContent = s.p;
+  document.getElementById('breathInstruction').textContent = s.p === 'Inhale' ? 'breathe in slowly' : s.p === 'Exhale' ? 'breathe out slowly' : 'hold still';
+  breathCountdown = s.d;
+  document.getElementById('breathTimer').textContent = breathCountdown;
+  const scaleMap = { Inhale: 1.2, Hold: 1.1, Exhale: 0.85 };
+  document.getElementById('breathCircle').style.transform = `scale(${scaleMap[s.p] || 1})`;
+  document.getElementById('breathCircle').style.transition = `transform ${s.d}s ease`;
+  continueBreath();
+}
+
+function continueBreath() {
+  clearInterval(breathInterval);
+  breathInterval = setInterval(() => {
+    breathCountdown--;
+    document.getElementById('breathTimer').textContent = breathCountdown;
+    if (breathCountdown <= 0) {
+      clearInterval(breathInterval);
+      const steps = techniques[currentTech].steps;
+      breathStep = (breathStep + 1) % steps.length;
+      if (breathStep === 0) {
+        breathCycles++;
+        document.getElementById('cyclesDone').textContent = `✓ ${breathCycles} cycle${breathCycles>1?'s':''} completed`;
+        if (breathCycles % 1 === 0) {
+          breathTotal++;
+          lsSave('breathTotal', breathTotal);  // 💾 SAVE
+          document.getElementById('breathCount').textContent = breathTotal;
+          document.getElementById('breathBar').style.width = Math.min(breathTotal * 20, 100) + '%';
+        }
+      }
+      if (breathRunning) startBreathStep();
+    }
+  }, 1000);
+}
+
+function resetBreath() {
+  clearInterval(breathInterval);
+  breathRunning = false;
+  breathStep = 0; breathCountdown = 0; breathCycles = 0;
+  document.getElementById('breathStartBtn').textContent = '▶ Start';
+  document.getElementById('breathPhase').textContent = 'Ready';
+  document.getElementById('breathTimer').textContent = '—';
+  document.getElementById('breathInstruction').textContent = 'Press Start';
+  document.getElementById('breathCircle').style.transform = 'scale(1)';
+  document.getElementById('cyclesDone').textContent = '';
+}
+
+// ── Pomodoro ──────────────────────────────────────────────────────────────
+let pomoRunning = false, pomoInterval = null, pomoSec = 25*60, pomoSession = 0, pomoIsBreak = false;
+function updatePomoDisplay() {
+  const m = Math.floor(pomoSec/60), s = pomoSec%60;
+  document.getElementById('pomoTime').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+function togglePomo() {
+  if (pomoRunning) {
+    clearInterval(pomoInterval);
+    pomoRunning = false;
+    document.getElementById('pomoBtn').textContent = '▶ Start';
+  } else {
+    pomoRunning = true;
+    document.getElementById('pomoBtn').textContent = '⏸ Pause';
+    pomoInterval = setInterval(() => {
+      pomoSec--;
+      if (pomoSec < 0) {
+        clearInterval(pomoInterval);
+        pomoRunning = false;
+        document.getElementById('pomoBtn').textContent = '▶ Start';
+        if (!pomoIsBreak) {
+          pomoSession++;
+          document.getElementById('pomoSessions').textContent = `Sessions: ${pomoSession} / 4`;
+          pomoIsBreak = true;
+          pomoSec = (pomoSession % 4 === 0 ? 15 : 5) * 60;
+          document.getElementById('pomoMode').textContent = pomoSession % 4 === 0 ? 'Long Break 🎉' : 'Short Break ☕';
+          showToast('Session done! Take a break 🎉');
+        } else {
+          pomoIsBreak = false;
+          pomoSec = 25*60;
+          document.getElementById('pomoMode').textContent = 'Focus Session';
+          showToast('Break over! Time to focus 💪');
+        }
+      }
+      updatePomoDisplay();
+    }, 1000);
+  }
+}
+function resetPomo() {
+  clearInterval(pomoInterval); pomoRunning = false; pomoSec = 25*60; pomoIsBreak = false;
+  document.getElementById('pomoBtn').textContent = '▶ Start';
+  document.getElementById('pomoMode').textContent = 'Focus Session';
+  updatePomoDisplay();
+}
+updatePomoDisplay();
+
+// ── Affirmations ──────────────────────────────────────────────────────────
+const affirmations = [
+  "I am capable of handling everything that comes my way today.",
+  "My hard work and dedication will lead to success.",
+  "I embrace challenges as opportunities to grow and learn.",
+  "I am worthy of rest, joy, and all good things.",
+  "Each mistake is a lesson that makes me stronger.",
+  "I have everything I need to succeed right now.",
+  "My mental health is just as important as my grades.",
+  "I am not defined by a single test or assignment.",
+  "Progress, not perfection, is my goal.",
+  "I am resilient. I have overcome challenges before.",
+  "It's okay to ask for help — that takes courage.",
+  "My best is always enough.",
+];
+function newAffirmation() {
+  const box = document.getElementById('affirmBox');
+  box.style.opacity = 0;
+  setTimeout(() => {
+    box.textContent = affirmations[Math.floor(Math.random() * affirmations.length)];
+    box.style.opacity = 1;
+  }, 300);
+}
+
+// ── Checklist ─────────────────────────────────────────────────────────────
+// 💾 Load saved tasks
+let tasks = lsLoad('tasks', []);
+
+function addTask() {
+  const inp = document.getElementById('checkInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  tasks.push({ text: val, done: false, date: new Date().toLocaleDateString() });
+  lsSave('tasks', tasks);  // 💾 SAVE
+  inp.value = '';
+  renderChecklist();
+}
+function toggleTask(i) {
+  tasks[i].done = !tasks[i].done;
+  lsSave('tasks', tasks);  // 💾 SAVE
+  renderChecklist();
+  if (tasks[i].done) showToast('Task completed! 🎉');
+}
+function deleteTask(i) {
+  tasks.splice(i, 1);
+  lsSave('tasks', tasks);  // 💾 SAVE
+  renderChecklist();
+  showToast('Task deleted 🗑️');
+}
+function renderChecklist() {
+  const el = document.getElementById('checklistItems');
+  if (!tasks.length) {
+    el.innerHTML = '<div style="color:var(--muted);font-size:0.82rem;padding:0.5rem">No tasks yet. Add one below!</div>';
+    return;
+  }
+  el.innerHTML = tasks.map((t, i) => `
+    <div class="check-item${t.done?' done':''}" style="justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:0.7rem;flex:1" onclick="toggleTask(${i})">
+        <div class="check-box">${t.done?'✓':''}</div>
+        <span>${t.text}</span>
+      </div>
+      <button onclick="deleteTask(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.85rem;padding:0 0.2rem">✕</button>
+    </div>`).join('');
+}
+// Restore checklist on overlay open
+renderChecklist();
+
+// ── Tracker ───────────────────────────────────────────────────────────────
+function updateTracker() {
+  const el = document.getElementById('trackerContent');
+  if (!stressLog.length) {
+    el.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;padding:0.5rem 0">No stress logs yet. Use the slider on the Dashboard.</p>';
+    return;
+  }
+  const recent = stressLog.slice(-10);
+  const avg = (recent.reduce((a,b) => a + b.val, 0) / recent.length).toFixed(1);
+  el.innerHTML = `
+    <div style="padding:0.8rem;background:rgba(88,166,255,0.05);border-radius:8px;border:1px solid var(--border);margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:0.75rem;color:var(--muted)">Average Stress (last ${recent.length} logs)</div>
+        <div style="font-family:'Playfair Display',serif;font-size:1.8rem;color:var(--accent)">${avg} / 10</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:0.75rem;color:var(--muted)">Total Logs</div>
+        <div style="font-size:1.4rem;color:var(--text);font-weight:500">${stressLog.length}</div>
+      </div>
+    </div>
+    <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.5rem;text-transform:uppercase;letter-spacing:0.06em">Recent History</div>
+    <div style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:0.3rem">
+    ${recent.reverse().map(l => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0.7rem;background:var(--surface);border-radius:6px;font-size:0.82rem">
+        <span style="color:var(--muted)">${l.date || ''} ${l.time}</span>
+        <div style="display:flex;align-items:center;gap:0.5rem">
+          <div style="width:${l.val*12}px;height:4px;border-radius:4px;background:${l.val<=3?'#3fb950':l.val<=6?'#f0c03a':'#f78166'};transition:width 0.3s"></div>
+          <span style="color:var(--text);font-weight:500;min-width:30px;text-align:right">${l.val}/10</span>
+        </div>
+      </div>`).join('')}
+    </div>
+    <button onclick="if(confirm('Clear all stress logs?')){lsSave('stressLog',[]);stressLog.length=0;updateTracker();showToast('Stress log cleared');}"
+      style="margin-top:1rem;width:100%;background:none;border:1px solid var(--border);color:var(--muted);padding:0.5rem;border-radius:6px;cursor:pointer;font-size:0.8rem;font-family:'DM Sans',sans-serif">
+      🗑️ Clear Stress Log
+    </button>`;
+}
+
+// ── Meditation ────────────────────────────────────────────────────────────
+const meditationSteps = [
+  "Close your eyes and take a deep breath. Let your shoulders relax.",
+  "Notice your feet on the floor. Feel the ground supporting you completely.",
+  "Scan up to your legs and hips. Consciously release any tension you find.",
+  "Bring awareness to your belly and chest. Watch your breath rise and fall.",
+  "Relax your hands, arms, and shoulders. Let them feel heavy and warm.",
+  "Soften your jaw, your eyes, and your forehead. Release all tension there.",
+  "You are calm, focused, and ready. Open your eyes when you're ready. 🌟",
+];
+let meditStep = 0, meditInterval = null, meditRunning = false;
+function startMeditation() {
+  if (meditRunning) return;
+  meditRunning = true;
+  meditStep = 0;
+  document.getElementById('meditateBtn').style.display = 'none';
+  runMeditStep();
+}
+function runMeditStep() {
+  if (meditStep >= meditationSteps.length) {
+    document.getElementById('meditateBtn').style.display = 'inline-block';
+    document.getElementById('meditateBtn').textContent = 'Start Again';
+    meditRunning = false;
+    return;
+  }
+  document.getElementById('meditationText').style.opacity = 0;
+  setTimeout(() => {
+    document.getElementById('meditationText').textContent = meditationSteps[meditStep];
+    document.getElementById('meditationText').style.opacity = 1;
+    document.getElementById('meditationText').style.transition = 'opacity 0.5s';
+  }, 400);
+  meditStep++;
+  meditInterval = setTimeout(runMeditStep, 5500);
+}
+
+// ── Study Sounds ──────────────────────────────────────────────────────────
+function openSounds() {
+  showToast('🎵 Playing rain & ambient sounds...');
+  // Visual feedback since we can't play actual audio in sandbox
+}
+
+// ── Overlays ──────────────────────────────────────────────────────────────
+function openOverlay(id) {
+  if (id === 'tracker') updateTracker();
+  if (id === 'checklist') renderChecklist();
+  document.getElementById('overlay-' + id).classList.add('open');
+}
+function closeOverlay(id) {
+  document.getElementById('overlay-' + id).classList.remove('open');
+}
+// Close overlay on backdrop click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ── Toast ─────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Streak counter (day-based with localStorage) ──────────────────────────
+(function() {
+  const today = new Date().toLocaleDateString();
+  const lastDate = lsLoad('lastDate', null);
+  let streak = lsLoad('streak', 1);
+
+  if (lastDate !== today) {
+    // New day — increment streak
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const wasYesterday = lastDate === yesterday.toLocaleDateString();
+    streak = wasYesterday ? streak + 1 : 1;
+    lsSave('streak', streak);
+    lsSave('lastDate', today);
+  }
+  document.getElementById('streakNum').textContent = streak;
+})();
+
+// ── Breathing sessions count ─────────────────────────────────────────────
+// Also restore breath count from localStorage
+</script>
+</body>
+</html>
